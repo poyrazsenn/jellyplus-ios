@@ -30,6 +30,10 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
   VideoPlayerController? c;
   Timer? wait;
   bool shown = false, ended = false, active = true, starting = false;
+  /// Sayfa açılınca tema müziği bu kadar çalsın, sonra fragman (Netflix gibi)
+  static const musicFirst = Duration(seconds: 20);
+  final DateTime opened = DateTime.now();
+  Timer? ramp;
   ScrollPosition? pos;
 
   bool get muted => Api.I.trailerMuted;
@@ -99,8 +103,9 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
   void _schedule() {
     wait?.cancel();
     if (widget.trailerId == null) return;
-    // tema müziği biraz duyulsun, sonra fragman
-    wait = Timer(const Duration(seconds: 3), _start);
+    // fragman 20. saniyede başlar; birkaç saniye önceden arkada hazırlanır ki beklemesin
+    final left = musicFirst - const Duration(seconds: 5) - DateTime.now().difference(opened);
+    wait = Timer(left.isNegative ? Duration.zero : left, _start);
   }
 
   Future<void> _start() async {
@@ -123,20 +128,37 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
         v.dispose();
         return;
       }
-      await v.setVolume(muted ? 0 : 1);
+      await v.setVolume(0);
       v.addListener(_tick);
       setState(() => c = v);
-      // görünür olana kadar bekle (başka sayfa açıksa ya da aşağı kaydırılmışsa)
-      while (mounted && c == v && !(_visible && active)) {
+      // 20. saniyeyi ve görünür olmayı bekle (başka sayfa açıksa ya da aşağı kaydırılmışsa)
+      while (mounted && c == v && (!(_visible && active) || DateTime.now().difference(opened) < musicFirst)) {
         await Future.delayed(const Duration(milliseconds: 500));
       }
       if (!mounted || c != v) return;
-      if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId); // müzik yumuşakça susar
+      if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId, fadeMs: 2000); // müzik 2 sn'de kısılır, fragman yükselir
       await v.play();
       if (mounted) setState(() => shown = true);
+      _fadeIn(v);
     } finally {
       starting = false;
     }
+  }
+
+  /// Ses birden patlamasın: müzik kısılırken fragmanın sesi 2 sn'de yükselir
+  void _fadeIn(VideoPlayerController v) {
+    ramp?.cancel();
+    if (muted) return;
+    final t0 = DateTime.now();
+    ramp = Timer.periodic(const Duration(milliseconds: 50), (t) {
+      final k = (DateTime.now().difference(t0).inMilliseconds / 2000).clamp(0.0, 1.0);
+      if (c != v || muted) {
+        t.cancel();
+        return;
+      }
+      v.setVolume(Curves.easeIn.transform(k));
+      if (k >= 1) t.cancel();
+    });
   }
 
   void _tick() {
@@ -163,10 +185,13 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
       });
       if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId);
       v.seekTo(Duration.zero);
+      v.setVolume(0);
       v.play();
+      _fadeIn(v);
       return;
     }
     setState(() => Api.I.trailerMuted = !muted);
+    ramp?.cancel();
     v.setVolume(muted ? 0 : 1);
     if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId);
   }
@@ -174,6 +199,7 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
   @override
   void dispose() {
     wait?.cancel();
+    ramp?.cancel();
     pos?.removeListener(_sync);
     playerOpen.removeListener(_sync);
     WidgetsBinding.instance.removeObserver(this);
@@ -190,13 +216,20 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
       if (v != null && v.value.isInitialized)
         AnimatedOpacity(
           opacity: shown ? 1 : 0,
-          duration: const Duration(milliseconds: 800),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 1800),
+          curve: Curves.easeInOut,
           child: IgnorePointer(
+            // hafif yakından başlayıp yerine oturur; taşan kısım kesilir
             child: ClipRect(
-              child: FittedBox(
-                fit: BoxFit.cover,
-                child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)),
+              child: AnimatedScale(
+                scale: shown ? 1 : 1.08,
+                duration: const Duration(milliseconds: 2600),
+                curve: Curves.easeOutCubic,
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)),
+                ),
               ),
             ),
           ),

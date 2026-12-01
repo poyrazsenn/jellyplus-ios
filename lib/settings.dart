@@ -385,7 +385,7 @@ class _TrailerPageState extends State<_TrailerPage> {
             onTap: () => setState(() => api.trailerMode = e.key),
           ),
       ]),
-      _foot('Film ya da dizi sayfasını açınca önce tema müziği çalar; fragman hazır olunca müzik susar ve fragman sesli başlar. Sağ alttaki düğmeyle sesini kapatabilirsin. '
+      _foot('Film ya da dizi sayfasını açınca önce 20 saniye tema müziği çalar; sonra müzik yavaşça kısılır ve fragman yumuşak bir geçişle sesli başlar. Sağ alttaki düğmeyle sesini kapatabilirsin. '
           'Fragmanlar sunucudaki Poyraz Tema eklentisiyle indirilir (eklenti ayarlarında "Fragmanları indir"). '
           '"Sadece Wi-Fi" mobil veriyi harcamaz.'),
     ]);

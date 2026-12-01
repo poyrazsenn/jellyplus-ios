@@ -1,5 +1,11 @@
-## Poyraz Player 3.0 — beta 22
+## Poyraz Player 3.0 — beta 23
 **Yenilikler**
+
+- **Fragmandan önce tema müziği:** Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.
+- **Yumuşak fragman geçişi:** Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.
+- **Daha isabetli Benzerleri:** Sadece Jellyfin'in önerdiği yapımlarda aynı tür (film/dizi) ve "Dram, Aksiyon" gibi genel türler dışında ortak bir tür şart; Reacher'a Band of Brothers önerilmiyor. TMDB'den daha çok öneri alınıyor.
+
+**Beta 22'de gelenler**
 
 - **Fragman düzeltmesi:** Detay sayfasında önce tema müziği çalıyor; fragman hazır olunca müzik yumuşakça susuyor ve fragman sesli başlıyor. Bitince görsel ve müzik geri geliyor. Fragman artık iPhone'un kendi oynatıcısıyla açılıyor ve yeni Jellyfin'in fragman adresini de kullanıyor.
 
