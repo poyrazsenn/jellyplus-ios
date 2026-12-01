@@ -249,6 +249,9 @@ class Api {
   /// Detay sayfasında fragmanı kendiliğinden oynat: on, wifi, off
   String get trailerMode => prefs.getString('trailers') ?? 'wifi';
   set trailerMode(String v) => prefs.setString('trailers', v);
+  /// Fragman sesi kapalı mı (son seçim hatırlanır)
+  bool get trailerMuted => prefs.getBool('trailermute') ?? false;
+  set trailerMuted(bool v) => prefs.setBool('trailermute', v);
   bool get compat => prefs.getBool('compat') ?? false;
   set compat(bool v) {
     prefs.setBool('compat', v);

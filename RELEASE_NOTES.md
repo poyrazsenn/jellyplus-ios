@@ -1,7 +1,11 @@
-## Poyraz Player 3.0 — beta 21 (son beta)
+## Poyraz Player 3.0 — beta 22
 **Yenilikler**
 
-- **Netflix gibi fragman:** Film ya da dizi sayfasını açınca fragman 2 saniye sonra üstteki görselin yerinde sessiz oynamaya başlıyor. Sağ alttaki düğmeyle sesini açarsın, bitince yeniden oynatırsın. Sayfayı kaydırınca, başka sayfaya geçince ya da oynatıcıyı açınca duruyor. Fragmanları sunucudaki Poyraz Tema 1.3 eklentisi indiriyor.
+- **Fragman düzeltmesi:** Detay sayfasında önce tema müziği çalıyor; fragman hazır olunca müzik yumuşakça susuyor ve fragman sesli başlıyor. Bitince görsel ve müzik geri geliyor. Fragman artık iPhone'un kendi oynatıcısıyla açılıyor ve yeni Jellyfin'in fragman adresini de kullanıyor.
+
+**Beta 21'de gelenler**
+
+- **Netflix gibi fragman:** Film ya da dizi sayfasında fragman üstteki görselin yerinde oynuyor. Sağ alttaki düğmeyle sesini kapatırsın, bitince yeniden oynatırsın. Sayfayı kaydırınca, başka sayfaya geçince ya da oynatıcıyı açınca duruyor. Fragmanları sunucudaki Poyraz Tema 1.3 eklentisi indiriyor.
 - **Fragman ayarı:** Profil → Fragmanları otomatik oynat: Açık, Sadece Wi-Fi ya da Kapalı.
 - **Yeni Benzerleri:** Öneriler artık TMDB'den (Seerr üzerinden) geliyor ve en az bir ortak tür şartı var; savaş filmine romantik komedi, animasyona canlı çekim önerilmiyor. Altta "Sunucunda olmayan benzerleri" sırası: dokun, Seerr'den iste.
 - **Pil tasarrufu:** Oynatıcıdaki menüler videonun üstünde her karede bulanıklaştırma yapmıyor. Kontroller gizliyken ekran boşuna yenilenmiyor. Video donanım çözücüyle oynuyor; Görüntü bilgisinde "Çözücü" satırı var. Görünmeyen sekmeler ve ana sayfa vitrini duruyor. Top 10 kütüphaneyi çok daha hafif tarıyor.

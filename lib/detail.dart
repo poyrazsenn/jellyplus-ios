@@ -79,8 +79,8 @@ class _DetailScreenState extends State<DetailScreen> {
             ? safe(api.items('/Shows/$id/Episodes?UserId=$u&Fields=Overview'))
             : Future.value(<J>[]),
         safe(api.items('/Items/$id/Similar?UserId=$u&Limit=40&Fields=$kFields')),
-        safe(api.items('/Users/$u/Items/$id/LocalTrailers')),
-        safe(api.items('/Users/$u/Items/$id/SpecialFeatures')),
+        localTrailers(id),
+        specialFeatures(id),
       ]);
       final e = r[0];
       J p = x;

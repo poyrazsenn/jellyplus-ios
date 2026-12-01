@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 
 import 'api.dart';
 import 'nav.dart';
@@ -12,8 +11,10 @@ import 'widgets.dart';
 
 const kTrailerModes = {'on': 'Açık', 'wifi': 'Sadece Wi-Fi', 'off': 'Kapalı'};
 
-/// Detay sayfasının üst görseli; sunucuda yerel fragman varsa (Poyraz Tema → trailers/)
-/// 2 sn sonra Netflix gibi sessiz oynatır. Görünmezken, oynatıcı açıkken ve arka planda durur.
+/// Detay sayfasının üst görseli. Önce tema müziği çalar; sunucuda yerel fragman varsa
+/// (Poyraz Tema → trailers/) arkada hazırlanır, hazır olunca müzik kısılıp susar ve
+/// fragman sesli başlar (Netflix gibi). Bitince görsel ve tema müziği geri gelir.
+/// Sayfa görünmezken, oynatıcı açıkken ve uygulama arka plandayken durur.
 class TrailerBackdrop extends StatefulWidget {
   final String itemId;
   final String? trailerId;
@@ -26,12 +27,12 @@ class TrailerBackdrop extends StatefulWidget {
 }
 
 class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingObserver {
-  Player? player;
-  VideoController? vc;
+  VideoPlayerController? c;
   Timer? wait;
-  bool shown = false, ended = false, muted = true, active = true;
+  bool shown = false, ended = false, active = true, starting = false;
   ScrollPosition? pos;
-  StreamSubscription? sub;
+
+  bool get muted => Api.I.trailerMuted;
 
   @override
   void initState() {
@@ -44,7 +45,7 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
   @override
   void didUpdateWidget(TrailerBackdrop old) {
     super.didUpdateWidget(old);
-    if (old.trailerId != widget.trailerId && player == null) _schedule();
+    if (old.trailerId != widget.trailerId && c == null) _schedule();
   }
 
   @override
@@ -66,13 +67,14 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
   }
 
   void _sync() {
-    final v = _visible && active;
-    final p = player;
-    if (p == null) return;
-    if (v && !ended && !p.state.playing) {
-      p.play();
-    } else if (!v && p.state.playing) {
-      p.pause();
+    final v = c;
+    if (v == null || !v.value.isInitialized || ended) return;
+    final go = _visible && active;
+    if (go && !v.value.isPlaying) {
+      v.play();
+      if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId);
+    } else if (!go && v.value.isPlaying) {
+      v.pause();
     }
   }
 
@@ -87,95 +89,119 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
     if (m == 'off') return false;
     if (m == 'on') return true;
     try {
-      final c = await Connectivity().checkConnectivity();
-      return c.contains(ConnectivityResult.wifi) || c.contains(ConnectivityResult.ethernet);
+      final r = await Connectivity().checkConnectivity();
+      return r.contains(ConnectivityResult.wifi) || r.contains(ConnectivityResult.ethernet);
     } catch (_) {
-      return false;
+      return true;
     }
   }
 
   void _schedule() {
     wait?.cancel();
     if (widget.trailerId == null) return;
-    wait = Timer(const Duration(seconds: 2), _start);
+    // tema müziği biraz duyulsun, sonra fragman
+    wait = Timer(const Duration(seconds: 3), _start);
   }
 
   Future<void> _start() async {
-    if (!mounted || player != null || widget.trailerId == null || !await _allowed() || !mounted) return;
-    if (!_visible) {
-      // görünür olunca tekrar dene
-      wait = Timer(const Duration(seconds: 2), _start);
-      return;
-    }
-    final api = Api.I;
-    final p = Player(configuration: const PlayerConfiguration(bufferSize: 8 * 1024 * 1024, title: ''));
-    final c = VideoController(p, configuration: const VideoControllerConfiguration(enableHardwareAcceleration: true));
-    player = p;
-    vc = c;
-    await p.setVolume(0);
-    sub = p.stream.completed.listen((done) {
-      if (done && mounted) {
-        setState(() {
-          shown = false;
-          ended = true;
-        });
-      }
-    });
-    await p.open(Media('${api.url}/Videos/${widget.trailerId}/stream?static=true&ApiKey=${api.token}'));
+    if (!mounted || c != null || starting || widget.trailerId == null) return;
+    starting = true;
     try {
-      await c.waitUntilFirstFrameRendered.timeout(const Duration(seconds: 15));
-    } catch (_) {
-      return;
+      if (!await _allowed() || !mounted) return;
+      final api = Api.I;
+      final v = VideoPlayerController.networkUrl(
+        Uri.parse('${api.url}/Videos/${widget.trailerId}/stream.mp4?static=true&MediaSourceId=${widget.trailerId}&ApiKey=${api.token}'),
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
+      try {
+        await v.initialize().timeout(const Duration(seconds: 20));
+      } catch (_) {
+        v.dispose();
+        return;
+      }
+      if (!mounted) {
+        v.dispose();
+        return;
+      }
+      await v.setVolume(muted ? 0 : 1);
+      v.addListener(_tick);
+      setState(() => c = v);
+      // görünür olana kadar bekle (başka sayfa açıksa ya da aşağı kaydırılmışsa)
+      while (mounted && c == v && !(_visible && active)) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+      if (!mounted || c != v) return;
+      if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId); // müzik yumuşakça susar
+      await v.play();
+      if (mounted) setState(() => shown = true);
+    } finally {
+      starting = false;
     }
-    if (!mounted) return;
-    setState(() => shown = true);
-    _sync();
   }
 
-  void _toggleMute() {
-    final p = player;
-    if (p == null) return;
+  void _tick() {
+    final v = c;
+    if (v == null || ended) return;
+    final val = v.value;
+    if (val.isInitialized && val.duration > Duration.zero && val.position >= val.duration - const Duration(milliseconds: 300) && !val.isPlaying) {
+      setState(() {
+        ended = true;
+        shown = false;
+      });
+      // görsel ve tema müziği geri gelsin
+      ThemeMusic.I.start(widget.itemId);
+    }
+  }
+
+  void _button() {
+    final v = c;
+    if (v == null) return;
     if (ended) {
       setState(() {
         ended = false;
         shown = true;
       });
-      p.seek(Duration.zero);
-      p.play();
+      if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId);
+      v.seekTo(Duration.zero);
+      v.play();
       return;
     }
-    setState(() => muted = !muted);
-    p.setVolume(muted ? 0 : 100);
-    // fragmanın sesi açılınca tema müziği sussun
+    setState(() => Api.I.trailerMuted = !muted);
+    v.setVolume(muted ? 0 : 1);
     if (!muted) ThemeMusic.I.stop(ifOwner: widget.itemId);
   }
 
   @override
   void dispose() {
     wait?.cancel();
-    sub?.cancel();
     pos?.removeListener(_sync);
     playerOpen.removeListener(_sync);
     WidgetsBinding.instance.removeObserver(this);
-    player?.dispose();
+    c?.removeListener(_tick);
+    c?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = vc;
+    final v = c;
     return Stack(fit: StackFit.expand, children: [
       widget.image,
-      if (c != null)
+      if (v != null && v.value.isInitialized)
         AnimatedOpacity(
           opacity: shown ? 1 : 0,
-          duration: const Duration(milliseconds: 700),
+          duration: const Duration(milliseconds: 800),
           curve: Curves.easeOut,
           child: IgnorePointer(
-            child: Video(controller: c, controls: NoVideoControls, fit: BoxFit.cover, fill: Colors.transparent),
+            child: ClipRect(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(width: v.value.size.width, height: v.value.size.height, child: VideoPlayer(v)),
+              ),
+            ),
           ),
         ),
-      if (c != null && (shown || ended))
+      if (v != null && (shown || ended))
         Align(
           alignment: Alignment.bottomRight,
           child: Padding(
@@ -184,7 +210,7 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
               ended ? Icons.replay_rounded : (muted ? Icons.volume_off_rounded : Icons.volume_up_rounded),
               size: 34,
               tooltip: ended ? 'Fragmanı yeniden oynat' : (muted ? 'Fragmanın sesini aç' : 'Fragmanın sesini kapat'),
-              onTap: _toggleMute,
+              onTap: _button,
             ),
           ),
         ),
@@ -194,3 +220,24 @@ class _TrailerBackdropState extends State<TrailerBackdrop> with WidgetsBindingOb
 
 /// Yerel fragmanlardan ilki (Poyraz Tema'nın indirdiği ya da elle konmuş)
 String? pickTrailer(List<J> local) => local.isEmpty ? null : '${local.first['Id']}';
+
+/// Yeni Jellyfin'de /Items/{id}/LocalTrailers; eskisinde /Users/{u}/Items/{id}/LocalTrailers
+Future<List<J>> localTrailers(String id) async {
+  final api = Api.I;
+  for (final p in ['/Items/$id/LocalTrailers?userId=${api.uid}', '/Users/${api.uid}/Items/$id/LocalTrailers']) {
+    try {
+      return await api.items(p);
+    } catch (_) {}
+  }
+  return const [];
+}
+
+Future<List<J>> specialFeatures(String id) async {
+  final api = Api.I;
+  for (final p in ['/Items/$id/SpecialFeatures?userId=${api.uid}', '/Users/${api.uid}/Items/$id/SpecialFeatures']) {
+    try {
+      return await api.items(p);
+    } catch (_) {}
+  }
+  return const [];
+}
