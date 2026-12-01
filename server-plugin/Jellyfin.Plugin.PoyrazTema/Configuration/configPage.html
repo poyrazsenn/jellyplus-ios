@@ -5,7 +5,7 @@
     <title>Poyraz Tema</title>
 </head>
 <body>
-<div id="PoyrazTemaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="PoyrazTemaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
     <div data-role="content">
         <div class="content-primary">
             <h2 class="sectionTitle">Poyraz Tema</h2>
@@ -50,6 +50,26 @@
                 <div class="inputContainer">
                     <label class="inputLabel inputLabelUnfocused" for="ptSeriesSuf">Dizi araması ekleri (| ile ayır)</label>
                     <input id="ptSeriesSuf" type="text" is="emby-input" />
+                </div>
+                <h3 style="margin:1.6em 0 .4em">Fragmanlar</h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="ptTrailers" type="checkbox" is="emby-checkbox" />
+                        <span>Fragmanları indir</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Fragmanı olmayan yapımların fragmanını klasördeki <code>trailers/</code> içine indirir. Poyraz Player detay sayfasında Netflix gibi otomatik oynatır. Her gece 04:00'te çalışır (Zamanlanmış Görevler → <b>Eksik fragmanları indir</b>). Fragman başına ~20–60 MB yer kaplar.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="ptTMax">Bir çalıştırmada en fazla fragman</label>
+                    <input id="ptTMax" type="number" is="emby-input" min="1" max="1000" />
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="ptTH">Fragman kalitesi</label>
+                    <select id="ptTH" is="emby-select">
+                        <option value="480">480p (az yer)</option>
+                        <option value="720">720p (önerilen)</option>
+                        <option value="1080">1080p</option>
+                    </select>
                 </div>
                 <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Kaydet</span></button>
             </form>
@@ -172,6 +192,9 @@
                     page.querySelector('#ptRetry').value = c.RetryDays;
                     page.querySelector('#ptMovieSuf').value = c.MovieSuffixes;
                     page.querySelector('#ptSeriesSuf').value = c.SeriesSuffixes;
+                    page.querySelector('#ptTrailers').checked = !!c.Trailers;
+                    page.querySelector('#ptTMax').value = c.TrailerMaxPerRun || 30;
+                    page.querySelector('#ptTH').value = String(c.TrailerHeight || 720);
                     Dashboard.hideLoadingMsg();
                 });
                 load();
@@ -211,6 +234,9 @@
                     c.RetryDays = parseInt(page.querySelector('#ptRetry').value, 10) || 14;
                     c.MovieSuffixes = page.querySelector('#ptMovieSuf').value;
                     c.SeriesSuffixes = page.querySelector('#ptSeriesSuf').value;
+                    c.Trailers = page.querySelector('#ptTrailers').checked;
+                    c.TrailerMaxPerRun = parseInt(page.querySelector('#ptTMax').value, 10) || 30;
+                    c.TrailerHeight = parseInt(page.querySelector('#ptTH').value, 10) || 720;
                     ApiClient.updatePluginConfiguration(id, c).then(Dashboard.processPluginConfigurationUpdateResult);
                 });
                 return false;

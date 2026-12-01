@@ -240,6 +240,100 @@ public class ThemeFinder
         return Math.Max(0, s);
     }
 
+    private static readonly string[] TrailerWords = { "trailer", "fragman", "teaser" };
+
+    private static readonly string[] TrailerBad =
+    {
+        "reaction", "review", "explained", "breakdown", "fan made", "fanmade", "parody", "honest", "concept", "recap",
+        "behind the", "interview", "full movie", "scene", "clip", "music video", "8 bit", "lego", "ai ",
+    };
+
+    /// <summary>Fragman için 0–100 uygunluk; ad eşleşmesi ve "trailer/fragman" şart.</summary>
+    public static double ScoreTrailer(Candidate c, IEnumerable<string> names, int? year)
+    {
+        if (c.Duration > 0 && (c.Duration < 40 || c.Duration > 300))
+        {
+            return -1;
+        }
+
+        var t = Norm(c.Title);
+        double best = 0;
+        foreach (var n in names)
+        {
+            var tokens = Norm(n).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(x => x.Length > 1).ToList();
+            if (tokens.Count > 0)
+            {
+                best = Math.Max(best, (double)tokens.Count(x => t.Contains(" " + x + " ", StringComparison.Ordinal)) / tokens.Count);
+            }
+        }
+
+        if (best < 0.6 || !TrailerWords.Any(w => t.Contains(w, StringComparison.Ordinal)))
+        {
+            return 0;
+        }
+
+        double s = best * 50 + 20;
+        if (t.Contains("official", StringComparison.Ordinal) || t.Contains("resmi", StringComparison.Ordinal))
+        {
+            s += 10;
+        }
+
+        s -= TrailerBad.Count(b => t.Contains(Norm(b).Trim(), StringComparison.Ordinal)) * 40;
+        if (year.HasValue && t.Contains(year.Value.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+        {
+            s += 5;
+        }
+
+        s += Math.Min(15, Math.Log10(c.Views + 1) * 2.2);
+        return Math.Max(0, s);
+    }
+
+    /// <summary>Fragmanı klasörün trailers/ alt klasörüne trailer.mp4 olarak indirir (Jellyfin yerel fragman olarak tanır).</summary>
+    public async Task DownloadTrailerAsync(string url, string dir, int height, CancellationToken ct)
+    {
+        var tdir = Path.Combine(dir, "trailers");
+        Directory.CreateDirectory(tdir);
+        var target = Path.Combine(tdir, "trailer.mp4");
+        var ffmpegDir = Path.GetDirectoryName(_encoder.EncoderPath) ?? string.Empty;
+        var h = height is >= 360 and <= 2160 ? height : 720;
+        var args = new List<string>
+        {
+            url, "--no-playlist", "--no-warnings", "--match-filter", "duration < 400",
+            "-f", $"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<={h}][ext=mp4]+ba[ext=m4a]/b[height<={h}][ext=mp4]/b[height<={h}]",
+            "--merge-output-format", "mp4",
+            "-o", Path.Combine(tdir, "trailer.%(ext)s"),
+        };
+        if (!string.IsNullOrEmpty(ffmpegDir))
+        {
+            args.Add("--ffmpeg-location");
+            args.Add(ffmpegDir);
+        }
+
+        var (code, _, err) = await RunAsync(args, TimeSpan.FromMinutes(10), ct).ConfigureAwait(false);
+        if (code != 0 || !File.Exists(target))
+        {
+            foreach (var f in Directory.EnumerateFiles(tdir, "trailer.*").Where(f => !f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)))
+            {
+                try
+                {
+                    File.Delete(f);
+                }
+                catch
+                {
+                    // yarım dosya
+                }
+            }
+
+            if (!Directory.EnumerateFileSystemEntries(tdir).Any())
+            {
+                Directory.Delete(tdir);
+            }
+
+            var last = err.Trim().Split('\n').LastOrDefault() ?? string.Empty;
+            throw new InvalidOperationException(string.IsNullOrEmpty(last) ? "İndirilemedi." : last);
+        }
+    }
+
     /// <summary>URL'deki sesi klasöre theme.mp3 olarak indirir.</summary>
     public async Task DownloadAsync(string url, string dir, CancellationToken ct)
     {

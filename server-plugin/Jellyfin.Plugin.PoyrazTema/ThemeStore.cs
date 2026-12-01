@@ -78,3 +78,46 @@ public static class ThemeStore
         }
     }
 }
+
+/// <summary>Fragman denemelerinin sonucu (trailers.json); bulunamayanlar her gün yeniden denenmesin.</summary>
+public static class TrailerStore
+{
+    private static readonly object Gate = new();
+
+    private static string FilePath
+    {
+        get
+        {
+            var dir = Plugin.Instance!.DataFolderPath;
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "trailers.json");
+        }
+    }
+
+    public static Dictionary<string, ThemeRecord> Load()
+    {
+        lock (Gate)
+        {
+            try
+            {
+                return File.Exists(FilePath)
+                    ? JsonSerializer.Deserialize<Dictionary<string, ThemeRecord>>(File.ReadAllText(FilePath)) ?? new()
+                    : new();
+            }
+            catch
+            {
+                return new();
+            }
+        }
+    }
+
+    public static void Put(ThemeRecord r)
+    {
+        lock (Gate)
+        {
+            var d = Load();
+            d[r.ItemId] = r;
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(d));
+        }
+    }
+}
