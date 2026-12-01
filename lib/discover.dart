@@ -94,6 +94,13 @@ class Discover {
   static Set<String> _genres(J j) => ((j['Genres'] as List?) ?? const []).map((g) => '$g'.toLowerCase().trim()).toSet();
   static bool _anim(Set<String> g) => g.any((x) => x.startsWith('anim'));
 
+  /// Neredeyse her yapımda olan, tek başına benzerlik sayılmayan türler
+  static const _generic = {
+    'drama', 'dram', 'action', 'aksiyon', 'adventure', 'macera', 'action & adventure', 'aksiyon & macera',
+    'aksiyon ve macera', 'action/adventure', 'thriller', 'gerilim',
+  };
+  static Set<String> _specific(Set<String> g) => g.where((x) => !_generic.contains(x)).toSet();
+
   /// Benzerleri: TMDB önerileri (Seerr) + Jellyfin'in benzerleri, tek puanla sıralı.
   /// Şart: en az bir ortak tür; animasyon ile canlı çekim karışmaz.
   /// [missing]: sunucunda olmayan, Seerr'den istenebilecek benzerler.
@@ -103,6 +110,7 @@ class Discover {
     final g0 = _genres(x);
     final items = <String, J>{};
     final score = <String, double>{};
+    final tmdbBacked = <String>{}; // TMDB'nin de önerdiği yapımlar
     for (var i = 0; i < jf.length; i++) {
       final id = '${jf[i]['Id']}';
       if (id == me) continue;
@@ -141,6 +149,7 @@ class Discover {
             final id = '${j['Id']}';
             if (id == me) continue;
             score[id] = (score[id] ?? 0) + s;
+            tmdbBacked.add(id);
             if (!items.containsKey(id)) need.add(id);
           } else if (missing.length < 20 && (r['mediaInfo']?['status'] as num? ?? 0) < 5) {
             missing.add(r);
@@ -155,15 +164,25 @@ class Discover {
       } catch (_) {}
     }
     final out = <J>[];
+    final sp0 = _specific(g0);
     for (final e in items.entries) {
       final g = _genres(e.value);
       var s = score[e.key] ?? 0;
+      final backed = tmdbBacked.contains(e.key);
       if (g0.isNotEmpty && g.isNotEmpty) {
         final shared = g.intersection(g0).length;
         if (shared == 0) continue; // savaş filmine romantik komedi önerme
         if (_anim(g0) != _anim(g)) continue;
-        s += shared >= 2 ? 3 : 1.5;
-      } else if (s < 4) {
+        if (!backed) {
+          // Sadece Jellyfin önerdiyse sıkı ol: aynı tür (film/dizi) ve "Dram, Aksiyon" gibi
+          // genel türler dışında en az bir ortak tür şart (Reacher → Band of Brothers olmasın)
+          if (e.value['Type'] != x['Type']) continue;
+          final sp = _specific(g);
+          if (sp0.isNotEmpty && sp.intersection(sp0).isEmpty) continue;
+          if (sp0.isEmpty && shared < 2) continue;
+        }
+        s += _specific(g).intersection(sp0).length * 2 + shared;
+      } else if (!backed) {
         continue; // türü bilinmeyen ve TMDB'nin de önermediği yapım
       }
       s += ((e.value['CommunityRating'] as num?) ?? 6) / 20;

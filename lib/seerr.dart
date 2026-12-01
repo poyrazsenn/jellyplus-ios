@@ -130,9 +130,9 @@ class Seerr {
 
   /// TMDB önerileri ("bunu izleyenler bunları da izledi") ve benzerleri; önce öneriler.
   Future<List<J>> recommendations(String type, String id) async {
-    Future<List<J>> one(String kind) async {
+    Future<List<J>> one(String kind, [int page = 1]) async {
       try {
-        final r = await _req('GET', '/$type/$id/$kind?page=1&language=tr') as Map?;
+        final r = await _req('GET', '/$type/$id/$kind?page=$page&language=tr') as Map?;
         return ((r?['results'] as List?) ?? const [])
             .map((e) => J.from(e as Map)
               ..putIfAbsent('mediaType', () => type)
@@ -144,9 +144,10 @@ class Seerr {
       }
     }
 
-    final r = await Future.wait([one('recommendations'), one('similar')]);
+    // daha çok sayfa: sunucunda olanlarla eşleşme şansı artsın
+    final r = await Future.wait([one('recommendations'), one('recommendations', 2), one('similar')]);
     final seen = <String>{};
-    return [...r[0], ...r[1]].where((e) => seen.add('${e['id']}')).toList();
+    return [...r[0], ...r[1], ...r[2]].where((e) => seen.add('${e['id']}')).toList();
   }
 
   /// TMDB "bugün popüler" listesi (Seerr üzerinden; ayrı anahtar gerekmez).
