@@ -9,6 +9,7 @@ import 'nav.dart';
 import 'player.dart' show subtitleText;
 import 'scan.dart';
 import 'seerr.dart';
+import 'trailer.dart' show kTrailerModes;
 import 'update.dart';
 import 'util.dart';
 import 'version.dart';
@@ -236,6 +237,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label: 'Altyazı görünümü',
             onTap: () => push(const _SubStylePage()),
           ),
+          _Row(
+            lead: _tile(Icons.movie_filter_rounded, const Color(0xFFFF375F)),
+            label: 'Fragmanları otomatik oynat',
+            value: kTrailerModes[api.trailerMode],
+            onTap: () => push(const _TrailerPage()),
+          ),
           _toggle(_tile(Icons.fast_forward_rounded, const Color(0xFFFF9F0A)), 'Giriş ve jeneriği atla', api.autoSkip,
               (v) => setState(() => api.autoSkip = v)),
           _toggle(_tile(Icons.skip_next_rounded, const Color(0xFF30B0C7)), 'Sonraki bölümü başlat', api.autoNext,
@@ -352,6 +359,35 @@ class _SubLangPageState extends State<_SubLangPage> {
           ),
       ]),
       _foot('Oynatıcı bu dildeki altyazıyı kendiliğinden açar. Yoksa altyazı kapalı başlar.'),
+    ]);
+  }
+}
+
+// ---------------- Fragmanlar ----------------
+class _TrailerPage extends StatefulWidget {
+  const _TrailerPage();
+  @override
+  State<_TrailerPage> createState() => _TrailerPageState();
+}
+
+class _TrailerPageState extends State<_TrailerPage> {
+  @override
+  Widget build(BuildContext context) {
+    final api = Api.I;
+    return _IosPage(title: 'Fragmanlar', children: [
+      const SizedBox(height: 6),
+      _group([
+        for (final e in kTrailerModes.entries)
+          _Row(
+            label: e.value,
+            chevron: false,
+            trailing: e.key == api.trailerMode ? const Icon(Icons.check_rounded, size: 20, color: kAccent) : null,
+            onTap: () => setState(() => api.trailerMode = e.key),
+          ),
+      ]),
+      _foot('Film ya da dizi sayfasını açınca fragman 2 saniye sonra sessiz başlar; sağ alttaki düğmeyle sesini açabilirsin. '
+          'Fragmanlar sunucudaki Poyraz Tema eklentisiyle indirilir (eklenti ayarlarında "Fragmanları indir"). '
+          '"Sadece Wi-Fi" mobil veriyi harcamaz.'),
     ]);
   }
 }

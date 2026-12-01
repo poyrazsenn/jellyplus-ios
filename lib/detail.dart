@@ -1,5 +1,6 @@
 import 'dart:math' show min;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,9 +9,11 @@ import 'api.dart';
 import 'discover.dart';
 import 'downloads.dart';
 import 'downloads_screen.dart';
+import 'explore.dart';
 import 'nav.dart';
 import 'person.dart';
 import 'theme_music.dart';
+import 'trailer.dart';
 import 'util.dart';
 import 'widgets.dart';
 
@@ -26,7 +29,9 @@ class _DetailScreenState extends State<DetailScreen> {
   final api = Api.I;
   J? it;
   J? pit; // oynatılacak öğe (dizide devam edilecek bölüm)
-  List<J> eps = [], similar = [], extras = [];
+  List<J> eps = [], similar = [], extras = [], simMissing = [];
+  String? trailerId;
+  bool simBusy = true;
   ({J box, List<J> items})? order;
   J? nextEp;
   num? season;
@@ -73,7 +78,7 @@ class _DetailScreenState extends State<DetailScreen> {
         x['Type'] == 'Series'
             ? safe(api.items('/Shows/$id/Episodes?UserId=$u&Fields=Overview'))
             : Future.value(<J>[]),
-        safe(api.items('/Items/$id/Similar?UserId=$u&Limit=18&Fields=$kFields')),
+        safe(api.items('/Items/$id/Similar?UserId=$u&Limit=40&Fields=$kFields')),
         safe(api.items('/Users/$u/Items/$id/LocalTrailers')),
         safe(api.items('/Users/$u/Items/$id/SpecialFeatures')),
       ]);
@@ -90,11 +95,21 @@ class _DetailScreenState extends State<DetailScreen> {
         it = x;
         eps = e;
         pit = p;
-        similar = r[1];
         extras = [...r[2], ...r[3]];
+        trailerId = pickTrailer(r[2]);
         season ??= widget.season ?? (p['ParentIndexNumber'] as num?) ?? (e.isNotEmpty ? e.first['ParentIndexNumber'] as num? : null);
         if (tab.isEmpty) tab = e.isNotEmpty ? 'eps' : 'sim';
         err = '';
+      });
+      Discover.I.similar(x, r[1]).then((v) {
+        if (!mounted) return;
+        setState(() {
+          similar = v.have;
+          simMissing = v.missing;
+          simBusy = false;
+        });
+      }).catchError((_) {
+        if (mounted) setState(() => simBusy = false);
       });
       if (x['Type'] == 'Series' && nextEp == null) {
         Discover.I.nextEpisode(x).then((n) {
@@ -430,8 +445,14 @@ class _DetailScreenState extends State<DetailScreen> {
               child: SizedBox(
                 height: heroH,
                 child: Stack(fit: StackFit.expand, children: [
-                  netImg(backdrop(x, w: 1920), align: const Alignment(.2, -.5)),
-                  const DecoratedBox(
+                  TrailerBackdrop(
+                    itemId: widget.id,
+                    trailerId: trailerId,
+                    height: heroH,
+                    buttonPad: const EdgeInsets.fromLTRB(0, 0, side, 64),
+                    image: netImg(backdrop(x, w: 1920), align: const Alignment(.2, -.5)),
+                  ),
+                  const IgnorePointer(child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -440,8 +461,8 @@ class _DetailScreenState extends State<DetailScreen> {
                         stops: [0, .25, .55, 1],
                       ),
                     ),
-                  ),
-                  const DecoratedBox(
+                  )),
+                  const IgnorePointer(child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.centerLeft,
@@ -450,7 +471,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         stops: [0, .6],
                       ),
                     ),
-                  ),
+                  )),
                   if (res && runT > 0)
                     Align(
                       alignment: Alignment.bottomLeft,
@@ -523,8 +544,14 @@ class _DetailScreenState extends State<DetailScreen> {
                 top: top,
                 height: imgH,
                 child: Stack(fit: StackFit.expand, children: [
-                  netImg(backdrop(x), align: const Alignment(.3, -.4)),
-                  const DecoratedBox(
+                  TrailerBackdrop(
+                    itemId: widget.id,
+                    trailerId: trailerId,
+                    height: top + imgH,
+                    buttonPad: const EdgeInsets.fromLTRB(0, 0, 14, 14),
+                    image: netImg(backdrop(x), align: const Alignment(.3, -.4)),
+                  ),
+                  const IgnorePointer(child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                           begin: Alignment.topCenter,
@@ -532,7 +559,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           colors: [Color(0x00000000), Color(0x00000000), Color(0x990B0B0D)],
                           stops: [0, .7, 1]),
                     ),
-                  ),
+                  )),
                   if (res && runT > 0)
                     Align(
                       alignment: Alignment.bottomLeft,
@@ -691,9 +718,40 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ];
       case 'sim':
-        return similar.isEmpty
-            ? [const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(20), child: Text('Öneri yok.', style: TextStyle(color: kMuted))))]
-            : [SliverToBoxAdapter(child: SizedBox(height: 6)), posterGrid(similar, pad, w)];
+        if (simBusy && similar.isEmpty) {
+          return [const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(28), child: Center(child: CupertinoActivityIndicator())))];
+        }
+        return [
+          if (similar.isEmpty)
+            const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(20), child: Text('Sunucunda benzer yapım yok.', style: TextStyle(color: kMuted))))
+          else ...[const SliverToBoxAdapter(child: SizedBox(height: 6)), posterGrid(similar, pad, w)],
+          if (simMissing.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: pad),
+                    child: const Text('Sunucunda olmayan benzerleri', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -.3)),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(pad, 3, pad, 10),
+                    child: const Text('Beğendiğini aç, Seerr\'den iste.', style: TextStyle(fontSize: 13, color: kMuted)),
+                  ),
+                  SizedBox(
+                    height: 210,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(horizontal: pad),
+                      itemCount: simMissing.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) => SeerrPoster(simMissing[i], width: 112),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+        ];
       case 'col':
         final o = order;
         if (o == null) return [];

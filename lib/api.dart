@@ -246,6 +246,9 @@ class Api {
     prefs.setBool('theme', v);
     sharedChanged();
   }
+  /// Detay sayfasında fragmanı kendiliğinden oynat: on, wifi, off
+  String get trailerMode => prefs.getString('trailers') ?? 'wifi';
+  set trailerMode(String v) => prefs.setString('trailers', v);
   bool get compat => prefs.getBool('compat') ?? false;
   set compat(bool v) {
     prefs.setBool('compat', v);
