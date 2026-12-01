@@ -19,13 +19,13 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "3.0.0-beta.21",
-          "buildVersion": "50",
-          "marketingVersion": "3.0 beta 21",
-          "date": "2026-12-01T05:43:50Z",
-          "localizedDescription": "• Netflix gibi fragman: Film ya da dizi sayfasını açınca fragman 2 saniye sonra üstteki görselin yerinde sessiz oynamaya başlıyor. Sağ alttaki düğmeyle sesini açarsın, bitince yeniden oynatırsın. Sayfayı kaydırınca, başka sayfaya geçince ya da oynatıcıyı açınca duruyor. Fragmanları sunucudaki Poyraz Tema 1.3 eklentisi indiriyor.\n• Fragman ayarı: Profil → Fragmanları otomatik oynat: Açık, Sadece Wi-Fi ya da Kapalı.\n• Yeni Benzerleri: Öneriler artık TMDB'den (Seerr üzerinden) geliyor ve en az bir ortak tür şartı var; savaş filmine romantik komedi, animasyona canlı çekim önerilmiyor. Altta \"Sunucunda olmayan benzerleri\" sırası: dokun, Seerr'den iste.\n• Pil tasarrufu: Oynatıcıdaki menüler videonun üstünde her karede bulanıklaştırma yapmıyor. Kontroller gizliyken ekran boşuna yenilenmiyor. Video donanım çözücüyle oynuyor; Görüntü bilgisinde \"Çözücü\" satırı var. Görünmeyen sekmeler ve ana sayfa vitrini duruyor. Top 10 kütüphaneyi çok daha hafif tarıyor.\n• Türkçe tarih ve yaş sınırı: Detaylar'da \"2025-03-07\" yerine \"7 Mart 2025\", \"TR-13+\" yerine \"13 yaş ve üzeri\".\n• Web istemcisi Cam görünümünde: Tarayıcıdaki sürüm de Poyraz Player oldu: cam üst menü, beyaz kapsül düğmeler, yuvarlak köşeli kartlar, Disney+ yaş simgeleri yerine düz \"13+\" yazısı. Telefonda havada duran cam alt bar.",
-          "downloadURL": "https://github.com/poyrazsenn/jellyplus-ios/releases/download/v3.0.0-beta.21/JellyPlus.ipa",
-          "size": 16431418,
+          "version": "3.0.0-beta.22",
+          "buildVersion": "51",
+          "marketingVersion": "3.0 beta 22",
+          "date": "2026-12-01T06:18:19Z",
+          "localizedDescription": "• Fragman düzeltmesi: Detay sayfasında önce tema müziği çalıyor; fragman hazır olunca müzik yumuşakça susuyor ve fragman sesli başlıyor. Bitince görsel ve müzik geri geliyor. Fragman artık iPhone'un kendi oynatıcısıyla açılıyor ve yeni Jellyfin'in fragman adresini de kullanıyor.",
+          "downloadURL": "https://github.com/poyrazsenn/jellyplus-ios/releases/download/v3.0.0-beta.22/JellyPlus.ipa",
+          "size": 16441953,
           "minOSVersion": "14.0"
         }
       ],
