@@ -19,13 +19,13 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "3.0.0-beta.22",
-          "buildVersion": "51",
-          "marketingVersion": "3.0 beta 22",
-          "date": "2026-12-01T06:18:19Z",
-          "localizedDescription": "• Fragman düzeltmesi: Detay sayfasında önce tema müziği çalıyor; fragman hazır olunca müzik yumuşakça susuyor ve fragman sesli başlıyor. Bitince görsel ve müzik geri geliyor. Fragman artık iPhone'un kendi oynatıcısıyla açılıyor ve yeni Jellyfin'in fragman adresini de kullanıyor.",
-          "downloadURL": "https://github.com/poyrazsenn/jellyplus-ios/releases/download/v3.0.0-beta.22/JellyPlus.ipa",
-          "size": 16441953,
+          "version": "3.0.0-beta.23",
+          "buildVersion": "52",
+          "marketingVersion": "3.0 beta 23",
+          "date": "2026-12-01T15:52:40Z",
+          "localizedDescription": "• Fragmandan önce tema müziği: Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.\n• Yumuşak fragman geçişi: Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.\n• Daha isabetli Benzerleri: Sadece Jellyfin'in önerdiği yapımlarda aynı tür (film/dizi) ve \"Dram, Aksiyon\" gibi genel türler dışında ortak bir tür şart; Reacher'a Band of Brothers önerilmiyor. TMDB'den daha çok öneri alınıyor.",
+          "downloadURL": "https://github.com/poyrazsenn/jellyplus-ios/releases/download/v3.0.0-beta.23/JellyPlus.ipa",
+          "size": 16444209,
           "minOSVersion": "14.0"
         }
       ],
