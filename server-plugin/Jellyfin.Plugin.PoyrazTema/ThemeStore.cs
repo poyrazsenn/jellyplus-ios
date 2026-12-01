@@ -111,13 +111,21 @@ public static class TrailerStore
         }
     }
 
+    public static void Save(Dictionary<string, ThemeRecord> d)
+    {
+        lock (Gate)
+        {
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(d));
+        }
+    }
+
     public static void Put(ThemeRecord r)
     {
         lock (Gate)
         {
             var d = Load();
             d[r.ItemId] = r;
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(d));
+            Save(d);
         }
     }
 }
