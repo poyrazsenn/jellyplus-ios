@@ -199,6 +199,10 @@ const _icons = {
   'calendar': Icons.calendar_month_outlined,
   'order': Icons.format_list_numbered_rounded,
   'speed': Icons.speed,
+  'trailer': Icons.movie_filter_outlined,
+  'similar': Icons.auto_awesome_motion_outlined,
+  'battery': Icons.battery_charging_full_rounded,
+  'web': Icons.language_rounded,
 };
 
 /// 3.1 ve sonrası: küçük güncellemelerde uygulamanın üstüne açılan cam yenilikler sayfası.
