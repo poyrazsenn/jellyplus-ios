@@ -3,9 +3,9 @@
   "identifier": "com.poyrazsenn.poyraz.source",
   "subtitle": "Jellyfin için iOS istemcisi",
   "description": "Poyraz Player'ın SideStore kaynağı. Yeni sürümler (betalar dahil) burada görünür.",
-  "iconURL": "https://raw.githubusercontent.com/poyrazsenn/jellyplus-ios/sidestore/icon.png",
+  "iconURL": "https://raw.githubusercontent.com/poyrazsenn/poyrazplayer/sidestore/icon.png",
   "tintColor": "#FFC98F",
-  "website": "https://github.com/poyrazsenn/jellyplus-ios",
+  "website": "https://github.com/poyrazsenn/poyrazplayer",
   "apps": [
     {
       "name": "Poyraz Player",
@@ -13,7 +13,7 @@
       "developerName": "Poyraz",
       "subtitle": "Jellyfin için iOS istemcisi",
       "localizedDescription": "Kendi Jellyfin sunucundaki film ve dizileri izle, indir, Seerr ile iste.",
-      "iconURL": "https://raw.githubusercontent.com/poyrazsenn/jellyplus-ios/sidestore/icon.png",
+      "iconURL": "https://raw.githubusercontent.com/poyrazsenn/poyrazplayer/sidestore/icon.png",
       "tintColor": "#FFC98F",
       "category": "entertainment",
       "screenshots": [],
@@ -24,7 +24,7 @@
           "marketingVersion": "3.0 beta 23",
           "date": "2026-12-01T15:52:40Z",
           "localizedDescription": "• Fragmandan önce tema müziği: Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.\n• Yumuşak fragman geçişi: Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.\n• Daha isabetli Benzerleri: Sadece Jellyfin'in önerdiği yapımlarda aynı tür (film/dizi) ve \"Dram, Aksiyon\" gibi genel türler dışında ortak bir tür şart; Reacher'a Band of Brothers önerilmiyor. TMDB'den daha çok öneri alınıyor.",
-          "downloadURL": "https://github.com/poyrazsenn/jellyplus-ios/releases/download/v3.0.0-beta.23/JellyPlus.ipa",
+          "downloadURL": "https://github.com/poyrazsenn/poyrazplayer/releases/download/v3.0.0-beta.23/JellyPlus.ipa",
           "size": 16444209,
           "minOSVersion": "14.0"
         }
