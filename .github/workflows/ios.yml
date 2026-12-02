@@ -11,6 +11,7 @@ on:
       - 'tool/update_plugin_manifest.py'
       - 'README.md'
       - 'docs/**'
+      - 'web/**'
 
 permissions:
   contents: write

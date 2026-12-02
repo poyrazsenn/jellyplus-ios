@@ -25,4 +25,13 @@ public class PluginConfiguration : BasePluginConfiguration
     public string MovieSuffixes { get; set; } = "main theme|theme song|soundtrack main title";
 
     public string SeriesSuffixes { get; set; } = "opening theme|intro theme|main title theme|jenerik müziği";
+
+    /// <summary>Fragmanları indir (Poyraz Player detay sayfasında otomatik oynatır). Varsayılan kapalı: disk kullanır.</summary>
+    public bool Trailers { get; set; }
+
+    /// <summary>Bir çalıştırmada en fazla kaç fragman indirilsin.</summary>
+    public int TrailerMaxPerRun { get; set; } = 30;
+
+    /// <summary>Fragman çözünürlüğü (yükseklik): 480, 720 ya da 1080.</summary>
+    public int TrailerHeight { get; set; } = 720;
 }

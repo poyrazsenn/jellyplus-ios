@@ -128,6 +128,28 @@ class Seerr {
   /// Film ya da dizi ayrıntısı (oyuncular dahil)
   Future<J> details(String type, String id) async => J.from(await _req('GET', '/$type/$id?language=tr') as Map);
 
+  /// TMDB önerileri ("bunu izleyenler bunları da izledi") ve benzerleri; önce öneriler.
+  Future<List<J>> recommendations(String type, String id) async {
+    Future<List<J>> one(String kind, [int page = 1]) async {
+      try {
+        final r = await _req('GET', '/$type/$id/$kind?page=$page&language=tr') as Map?;
+        return ((r?['results'] as List?) ?? const [])
+            .map((e) => J.from(e as Map)
+              ..putIfAbsent('mediaType', () => type)
+              ..['src'] = kind)
+            .where((e) => e['mediaType'] == type)
+            .toList();
+      } catch (_) {
+        return <J>[];
+      }
+    }
+
+    // daha çok sayfa: sunucunda olanlarla eşleşme şansı artsın
+    final r = await Future.wait([one('recommendations'), one('recommendations', 2), one('similar')]);
+    final seen = <String>{};
+    return [...r[0], ...r[1], ...r[2]].where((e) => seen.add('${e['id']}')).toList();
+  }
+
   /// TMDB "bugün popüler" listesi (Seerr üzerinden; ayrı anahtar gerekmez).
   Future<List<J>> trending({int page = 1}) async {
     final r = await _req('GET', '/discover/trending?page=$page&language=tr');

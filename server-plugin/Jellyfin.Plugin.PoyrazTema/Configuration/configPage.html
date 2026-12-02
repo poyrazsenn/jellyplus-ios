@@ -5,7 +5,7 @@
     <title>Poyraz Tema</title>
 </head>
 <body>
-<div id="PoyrazTemaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+<div id="PoyrazTemaConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
     <div data-role="content">
         <div class="content-primary">
             <h2 class="sectionTitle">Poyraz Tema</h2>
@@ -51,6 +51,26 @@
                     <label class="inputLabel inputLabelUnfocused" for="ptSeriesSuf">Dizi araması ekleri (| ile ayır)</label>
                     <input id="ptSeriesSuf" type="text" is="emby-input" />
                 </div>
+                <h3 style="margin:1.6em 0 .4em">Fragmanlar</h3>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="ptTrailers" type="checkbox" is="emby-checkbox" />
+                        <span>Fragmanları indir</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Fragmanı olmayan yapımların fragmanını klasördeki <code>trailers/</code> içine indirir. Poyraz Player detay sayfasında Netflix gibi otomatik oynatır. Her gece 04:00'te çalışır (Zamanlanmış Görevler → <b>Eksik fragmanları indir</b>). Fragman başına ~20–60 MB yer kaplar.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="ptTMax">Bir çalıştırmada en fazla fragman</label>
+                    <input id="ptTMax" type="number" is="emby-input" min="1" max="1000" />
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="ptTH">Fragman kalitesi</label>
+                    <select id="ptTH" is="emby-select">
+                        <option value="480">480p (az yer)</option>
+                        <option value="720">720p (önerilen)</option>
+                        <option value="1080">1080p</option>
+                    </select>
+                </div>
                 <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Kaydet</span></button>
             </form>
 
@@ -61,7 +81,7 @@
             </div>
             <div id="ptMissing"></div>
 
-            <h2 class="sectionTitle" style="margin-top:2em">Durum</h2>
+            <h2 class="sectionTitle" style="margin-top:2em">Tema durumu</h2>
             <div id="ptSummary" style="margin-bottom:1em;opacity:.8"></div>
             <div style="margin-bottom:1em">
                 <select id="ptFilter" is="emby-select" style="max-width:240px">
@@ -71,92 +91,140 @@
                 </select>
             </div>
             <div id="ptList"></div>
+
+            <h2 class="sectionTitle" style="margin-top:2.4em">Fragmanı olmayanlar</h2>
+            <div id="pfMissingSummary" style="margin-bottom:.6em;opacity:.8"></div>
+            <div class="inputContainer" style="max-width:420px">
+                <input id="pfMissingQ" type="search" is="emby-input" placeholder="Ada göre ara" />
+            </div>
+            <div id="pfMissing"></div>
+
+            <h2 class="sectionTitle" style="margin-top:2em">Fragman durumu</h2>
+            <div id="pfSummary" style="margin-bottom:1em;opacity:.8"></div>
+            <div style="margin-bottom:1em">
+                <select id="pfFilter" is="emby-select" style="max-width:240px">
+                    <option value="todo">Bulunamayanlar ve hatalar</option>
+                    <option value="found">Bulunanlar</option>
+                    <option value="all">Hepsi</option>
+                </select>
+            </div>
+            <div id="pfList"></div>
         </div>
     </div>
     <script type="text/javascript">
         (function () {
             var id = '5eacc010-65b0-4df5-b3de-6958a110efcb';
             var page = document.querySelector('#PoyrazTemaConfigPage');
-            var all = [];
             var labels = { found: 'Bulundu', manual: 'Elle seçildi', notfound: 'Bulunamadı', error: 'Hata', skipped: 'Atlandı' };
+            var waitLabels = { waiting: 'Sırada', notfound: 'Bulunamadı', error: 'Hata', skipped: 'Atlandı' };
 
             function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-            function render() {
-                var f = page.querySelector('#ptFilter').value;
-                var list = all.filter(function (r) {
-                    if (f === 'all') return true;
-                    if (f === 'found') return r.Status === 'found' || r.Status === 'manual';
-                    return r.Status === 'notfound' || r.Status === 'error' || r.Status === 'skipped';
+            /* Tema müziği ve fragman için aynı iki liste: "olmayanlar" (Şimdi ara) ve "durum" (elle bağlantı, yeniden ara) */
+            function panel(o) {
+                var all = [], qTimer = null;
+                var $ = function (s) { return page.querySelector('#' + o.p + s); };
+
+                function render() {
+                    var f = $('Filter').value;
+                    var list = all.filter(function (r) {
+                        if (f === 'all') return true;
+                        if (f === 'found') return r.Status === 'found' || r.Status === 'manual';
+                        return r.Status === 'notfound' || r.Status === 'error' || r.Status === 'skipped';
+                    });
+                    var c = { found: 0, notfound: 0, error: 0 };
+                    all.forEach(function (r) { if (r.Status === 'found' || r.Status === 'manual') c.found++; else if (r.Status === 'notfound') c.notfound++; else if (r.Status === 'error') c.error++; });
+                    $('Summary').textContent = c.found + ' bulundu · ' + c.notfound + ' bulunamadı · ' + c.error + ' hata';
+                    if (!list.length) { $('List').innerHTML = '<p style="opacity:.7">Bu listede bir şey yok.</p>'; return; }
+                    $('List').innerHTML = list.map(function (r) {
+                        var info = r.Status === 'found' || r.Status === 'manual'
+                            ? '<a href="' + esc(r.Url) + '" target="_blank" rel="noopener">' + esc(r.VideoTitle || r.Url) + '</a>'
+                            : esc(r.Message || '');
+                        return '<div class="paperList" style="padding:.8em 1em;margin-bottom:.6em">'
+                            + '<div><b>' + esc(r.Name) + '</b>' + (r.Year ? ' (' + r.Year + ')' : '') + ' · ' + esc(r.Type) + ' · <span style="opacity:.8">' + (labels[r.Status] || r.Status) + '</span></div>'
+                            + '<div style="opacity:.75;margin:.3em 0">' + info + '</div>'
+                            + '<div style="display:flex;gap:.5em;flex-wrap:wrap;align-items:center">'
+                            + '<input is="emby-input" type="url" placeholder="YouTube bağlantısı yapıştır" data-url="' + r.ItemId + '" style="flex:1;min-width:220px" />'
+                            + '<button is="emby-button" class="raised emby-button" data-set="' + r.ItemId + '"><span>Bunu kullan</span></button>'
+                            + '<button is="emby-button" class="emby-button" data-retry="' + r.ItemId + '"><span>Yeniden ara</span></button>'
+                            + '</div></div>';
+                    }).join('');
+                }
+
+                function load() {
+                    ApiClient.fetch({ type: 'GET', url: ApiClient.getUrl(o.base + '/Status'), dataType: 'json' })
+                        .then(function (l) { all = l || []; render(); })
+                        .catch(function () { $('Summary').textContent = 'Durum alınamadı.'; });
+                }
+
+                function loadMissing() {
+                    var q = $('MissingQ').value.trim();
+                    ApiClient.fetch({ type: 'GET', url: ApiClient.getUrl(o.base + '/Missing', q ? { q: q } : {}), dataType: 'json' })
+                        .then(function (r) {
+                            $('MissingSummary').innerHTML = esc(r.Total + ' yapımın ' + o.what + ' yok. ' + o.hint)
+                                + (r.Skipped ? '<div style="margin-top:.5em;color:#ffb36b">' + r.Skipped + ' film atlandı: kendi klasöründe değil (aynı klasörde birden fazla film var). '
+                                    + 'Jellyfin ' + o.what + ' klasör başına tanıdığı için her filmi kendi klasörüne taşıman gerekir.</div>' : '');
+                            var items = r.Items || [];
+                            $('Missing').innerHTML = !items.length ? '<p style="opacity:.7">Bulunamadı.</p>' : items.map(function (i) {
+                                return '<div class="paperList" style="padding:.7em 1em;margin-bottom:.5em;display:flex;gap:.8em;align-items:center;flex-wrap:wrap">'
+                                    + '<div style="flex:1;min-width:200px"><b>' + esc(i.Name) + '</b>' + (i.Year ? ' (' + i.Year + ')' : '') + ' · ' + esc(i.Type)
+                                    + ' · <span style="opacity:.75">' + (waitLabels[i.Status] || i.Status) + '</span>'
+                                    + (i.Message ? '<div style="opacity:.6;font-size:.9em">' + esc(i.Message) + '</div>' : '')
+                                    + (i.Status === 'skipped' && i.Folder ? '<div style="opacity:.5;font-size:.85em">Klasör: ' + esc(i.Folder) + '</div>' : '') + '</div>'
+                                    + (i.Status === 'skipped' ? '' : '<button is="emby-button" class="raised emby-button" data-find="' + i.ItemId + '"><span>Şimdi ara</span></button>')
+                                    + '</div>';
+                            }).join('');
+                        })
+                        .catch(function () { $('MissingSummary').textContent = 'Liste alınamadı.'; });
+                }
+
+                $('MissingQ').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(loadMissing, 350); });
+                $('Filter').addEventListener('change', render);
+
+                $('Missing').addEventListener('click', function (e) {
+                    var b = e.target.closest('[data-find]');
+                    if (!b) return;
+                    e.preventDefault();
+                    b.disabled = true;
+                    b.querySelector('span').textContent = 'Aranıyor…';
+                    ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl(o.base + '/Find', { itemId: b.getAttribute('data-find') }), dataType: 'json' })
+                        .then(function (r) {
+                            Dashboard.alert(r.Status === 'found'
+                                ? 'Bulundu ve indirildi: ' + (r.VideoTitle || r.Url)
+                                : (r.Message || 'Bulunamadı. Durum listesinden bağlantıyı elle verebilirsin.'));
+                            loadMissing(); load();
+                        })
+                        .catch(function () { Dashboard.alert('Arama başarısız oldu.'); loadMissing(); load(); });
                 });
-                var c = { found: 0, notfound: 0, error: 0 };
-                all.forEach(function (r) { if (r.Status === 'found' || r.Status === 'manual') c.found++; else if (r.Status === 'notfound') c.notfound++; else if (r.Status === 'error') c.error++; });
-                page.querySelector('#ptSummary').textContent = c.found + ' bulundu · ' + c.notfound + ' bulunamadı · ' + c.error + ' hata';
-                if (!list.length) { page.querySelector('#ptList').innerHTML = '<p style="opacity:.7">Bu listede bir şey yok.</p>'; return; }
-                page.querySelector('#ptList').innerHTML = list.map(function (r) {
-                    var info = r.Status === 'found' || r.Status === 'manual'
-                        ? '<a href="' + esc(r.Url) + '" target="_blank" rel="noopener">' + esc(r.VideoTitle || r.Url) + '</a>'
-                        : esc(r.Message || '');
-                    return '<div class="paperList" style="padding:.8em 1em;margin-bottom:.6em">'
-                        + '<div><b>' + esc(r.Name) + '</b>' + (r.Year ? ' (' + r.Year + ')' : '') + ' · ' + esc(r.Type) + ' · <span style="opacity:.8">' + (labels[r.Status] || r.Status) + '</span></div>'
-                        + '<div style="opacity:.75;margin:.3em 0">' + info + '</div>'
-                        + '<div style="display:flex;gap:.5em;flex-wrap:wrap;align-items:center">'
-                        + '<input is="emby-input" type="url" placeholder="YouTube bağlantısı yapıştır" data-url="' + r.ItemId + '" style="flex:1;min-width:220px" />'
-                        + '<button is="emby-button" class="raised emby-button" data-set="' + r.ItemId + '"><span>Bunu kullan</span></button>'
-                        + '<button is="emby-button" class="emby-button" data-retry="' + r.ItemId + '"><span>Yeniden ara</span></button>'
-                        + '</div></div>';
-                }).join('');
+
+                $('List').addEventListener('click', function (e) {
+                    var set = e.target.closest('[data-set]');
+                    var retry = e.target.closest('[data-retry]');
+                    if (set) {
+                        e.preventDefault();
+                        var itemId = set.getAttribute('data-set');
+                        var url = $('List').querySelector('[data-url="' + itemId + '"]').value.trim();
+                        if (!url) { Dashboard.alert('Önce bir YouTube bağlantısı yapıştır.'); return; }
+                        Dashboard.showLoadingMsg();
+                        ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl(o.base + '/Set', { itemId: itemId, url: url }) })
+                            .then(function () { Dashboard.hideLoadingMsg(); Dashboard.alert(o.done); load(); loadMissing(); })
+                            .catch(function () { Dashboard.hideLoadingMsg(); Dashboard.alert('İndirilemedi. Bağlantıyı ve klasör izinlerini kontrol et.'); load(); });
+                    } else if (retry) {
+                        e.preventDefault();
+                        ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl(o.base + '/Retry', { itemId: retry.getAttribute('data-retry') }) })
+                            .then(function () { Dashboard.alert('Bir sonraki çalıştırmada yeniden aranacak.'); load(); });
+                    }
+                });
+
+                return { load: load, loadMissing: loadMissing };
             }
 
-            var waitLabels = { waiting: 'Sırada', notfound: 'Bulunamadı', error: 'Hata', skipped: 'Atlandı' };
-            var qTimer = null;
-
-            function loadMissing() {
-                var q = page.querySelector('#ptMissingQ').value.trim();
-                ApiClient.fetch({ type: 'GET', url: ApiClient.getUrl('PoyrazTema/Missing', q ? { q: q } : {}), dataType: 'json' })
-                    .then(function (r) {
-                        page.querySelector('#ptMissingSummary').textContent = r.Total + ' yapımın tema müziği yok. '
-                            + 'Görev her çalıştığında en yeni eklenenlerden başlayarak "Bir çalıştırmada en fazla" kadarını dener; '
-                            + 'beklemek istemediğin bir yapım için "Şimdi ara"ya bas.';
-                        var items = r.Items || [];
-                        page.querySelector('#ptMissing').innerHTML = !items.length ? '<p style="opacity:.7">Bulunamadı.</p>' : items.map(function (i) {
-                            return '<div class="paperList" style="padding:.7em 1em;margin-bottom:.5em;display:flex;gap:.8em;align-items:center;flex-wrap:wrap">'
-                                + '<div style="flex:1;min-width:200px"><b>' + esc(i.Name) + '</b>' + (i.Year ? ' (' + i.Year + ')' : '') + ' · ' + esc(i.Type)
-                                + ' · <span style="opacity:.75">' + (waitLabels[i.Status] || i.Status) + '</span>'
-                                + (i.Message ? '<div style="opacity:.6;font-size:.9em">' + esc(i.Message) + '</div>' : '') + '</div>'
-                                + '<button is="emby-button" class="raised emby-button" data-find="' + i.ItemId + '"><span>Şimdi ara</span></button>'
-                                + '</div>';
-                        }).join('');
-                    })
-                    .catch(function () { page.querySelector('#ptMissingSummary').textContent = 'Liste alınamadı.'; });
-            }
-
-            page.querySelector('#ptMissingQ').addEventListener('input', function () {
-                clearTimeout(qTimer);
-                qTimer = setTimeout(loadMissing, 350);
-            });
-
-            page.querySelector('#ptMissing').addEventListener('click', function (e) {
-                var b = e.target.closest('[data-find]');
-                if (!b) return;
-                e.preventDefault();
-                b.disabled = true;
-                b.querySelector('span').textContent = 'Aranıyor…';
-                ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl('PoyrazTema/Find', { itemId: b.getAttribute('data-find') }), dataType: 'json' })
-                    .then(function (r) {
-                        Dashboard.alert(r.Status === 'found'
-                            ? 'Bulundu ve indirildi: ' + (r.VideoTitle || r.Url)
-                            : (r.Message || 'Bulunamadı. Durum listesinden bağlantıyı elle verebilirsin.'));
-                        loadMissing(); load();
-                    })
-                    .catch(function () { Dashboard.alert('Arama başarısız oldu.'); loadMissing(); load(); });
-            });
-
-            function load() {
-                ApiClient.fetch({ type: 'GET', url: ApiClient.getUrl('PoyrazTema/Status'), dataType: 'json' })
-                    .then(function (l) { all = l || []; render(); })
-                    .catch(function () { page.querySelector('#ptSummary').textContent = 'Durum alınamadı.'; });
-            }
+            var panels = [
+                panel({ p: 'pt', base: 'PoyrazTema', what: 'tema müziği', done: 'Tema müziği indirildi.',
+                    hint: 'Görev her çalıştığında en yeni eklenenlerden başlayarak "Bir çalıştırmada en fazla" kadarını dener; beklemek istemediğin bir yapım için "Şimdi ara"ya bas.' }),
+                panel({ p: 'pf', base: 'PoyrazTema/Trailers', what: 'fragmanı', done: 'Fragman indirildi.',
+                    hint: 'Fragman görevi açıksa her gece en yeni eklenenlerden başlayarak dener; beklemek istemediğin bir yapım için "Şimdi ara"ya bas. Fragman indirmesi kapalıyken de buradan tek tek indirebilirsin.' }),
+            ];
 
             page.addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
@@ -169,31 +237,12 @@
                     page.querySelector('#ptRetry').value = c.RetryDays;
                     page.querySelector('#ptMovieSuf').value = c.MovieSuffixes;
                     page.querySelector('#ptSeriesSuf').value = c.SeriesSuffixes;
+                    page.querySelector('#ptTrailers').checked = !!c.Trailers;
+                    page.querySelector('#ptTMax').value = c.TrailerMaxPerRun || 30;
+                    page.querySelector('#ptTH').value = String(c.TrailerHeight || 720);
                     Dashboard.hideLoadingMsg();
                 });
-                load();
-                loadMissing();
-            });
-
-            page.querySelector('#ptFilter').addEventListener('change', render);
-
-            page.querySelector('#ptList').addEventListener('click', function (e) {
-                var set = e.target.closest('[data-set]');
-                var retry = e.target.closest('[data-retry]');
-                if (set) {
-                    e.preventDefault();
-                    var itemId = set.getAttribute('data-set');
-                    var url = page.querySelector('[data-url="' + itemId + '"]').value.trim();
-                    if (!url) { Dashboard.alert('Önce bir YouTube bağlantısı yapıştır.'); return; }
-                    Dashboard.showLoadingMsg();
-                    ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl('PoyrazTema/Set', { itemId: itemId, url: url }) })
-                        .then(function () { Dashboard.hideLoadingMsg(); Dashboard.alert('Tema müziği indirildi.'); load(); })
-                        .catch(function () { Dashboard.hideLoadingMsg(); Dashboard.alert('İndirilemedi. Bağlantıyı ve klasör izinlerini kontrol et.'); load(); });
-                } else if (retry) {
-                    e.preventDefault();
-                    ApiClient.fetch({ type: 'POST', url: ApiClient.getUrl('PoyrazTema/Retry', { itemId: retry.getAttribute('data-retry') }) })
-                        .then(function () { Dashboard.alert('Bir sonraki çalıştırmada yeniden aranacak.'); load(); });
-                }
+                panels.forEach(function (p) { p.load(); p.loadMissing(); });
             });
 
             page.querySelector('#PoyrazTemaConfigForm').addEventListener('submit', function (e) {
@@ -208,6 +257,9 @@
                     c.RetryDays = parseInt(page.querySelector('#ptRetry').value, 10) || 14;
                     c.MovieSuffixes = page.querySelector('#ptMovieSuf').value;
                     c.SeriesSuffixes = page.querySelector('#ptSeriesSuf').value;
+                    c.Trailers = page.querySelector('#ptTrailers').checked;
+                    c.TrailerMaxPerRun = parseInt(page.querySelector('#ptTMax').value, 10) || 30;
+                    c.TrailerHeight = parseInt(page.querySelector('#ptTH').value, 10) || 720;
                     ApiClient.updatePluginConfiguration(id, c).then(Dashboard.processPluginConfigurationUpdateResult);
                 });
                 return false;

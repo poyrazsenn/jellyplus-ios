@@ -1,5 +1,24 @@
-## Poyraz Player 3.0 — beta 20
+## Poyraz Player 3.0 — beta 23
 **Yenilikler**
+
+- **Fragmandan önce tema müziği:** Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.
+- **Yumuşak fragman geçişi:** Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.
+- **Daha isabetli Benzerleri:** Sadece Jellyfin'in önerdiği yapımlarda aynı tür (film/dizi) ve "Dram, Aksiyon" gibi genel türler dışında ortak bir tür şart; Reacher'a Band of Brothers önerilmiyor. TMDB'den daha çok öneri alınıyor.
+
+**Beta 22'de gelenler**
+
+- **Fragman düzeltmesi:** Detay sayfasında önce tema müziği çalıyor; fragman hazır olunca müzik yumuşakça susuyor ve fragman sesli başlıyor. Bitince görsel ve müzik geri geliyor. Fragman artık iPhone'un kendi oynatıcısıyla açılıyor ve yeni Jellyfin'in fragman adresini de kullanıyor.
+
+**Beta 21'de gelenler**
+
+- **Netflix gibi fragman:** Film ya da dizi sayfasında fragman üstteki görselin yerinde oynuyor. Sağ alttaki düğmeyle sesini kapatırsın, bitince yeniden oynatırsın. Sayfayı kaydırınca, başka sayfaya geçince ya da oynatıcıyı açınca duruyor. Fragmanları sunucudaki Poyraz Tema 1.3 eklentisi indiriyor.
+- **Fragman ayarı:** Profil → Fragmanları otomatik oynat: Açık, Sadece Wi-Fi ya da Kapalı.
+- **Yeni Benzerleri:** Öneriler artık TMDB'den (Seerr üzerinden) geliyor ve en az bir ortak tür şartı var; savaş filmine romantik komedi, animasyona canlı çekim önerilmiyor. Altta "Sunucunda olmayan benzerleri" sırası: dokun, Seerr'den iste.
+- **Pil tasarrufu:** Oynatıcıdaki menüler videonun üstünde her karede bulanıklaştırma yapmıyor. Kontroller gizliyken ekran boşuna yenilenmiyor. Video donanım çözücüyle oynuyor; Görüntü bilgisinde "Çözücü" satırı var. Görünmeyen sekmeler ve ana sayfa vitrini duruyor. Top 10 kütüphaneyi çok daha hafif tarıyor.
+- **Türkçe tarih ve yaş sınırı:** Detaylar'da "2025-03-07" yerine "7 Mart 2025", "TR-13+" yerine "13 yaş ve üzeri".
+- **Web istemcisi Cam görünümünde:** Tarayıcıdaki sürüm de Poyraz Player oldu: cam üst menü, beyaz kapsül düğmeler, yuvarlak köşeli kartlar, Disney+ yaş simgeleri yerine düz "13+" yazısı. Telefonda havada duran cam alt bar.
+
+**Beta 20'de gelenler**
 
 - **Önizleme menüsü düzeltmesi:** Basılı tutunca açılan menüde yazılar kırmızı ve altı çizili çıkıyordu; artık doğru görünüyor.
 
@@ -107,6 +126,10 @@
 - Detay sayfasında Listem, İndir, Fragman gibi eylemler cam kutular; sekmeler iOS bölümlü seçici.
 - Uygulama ana ekranda "Poyraz" adıyla görünür.
 
-**Sonraki betalarda:** web istemcisinin yeni görünümü ve iPad düzeltmeleri (beta 21, son beta). Ardından 3.0 RC ve 18 Aralık'ta 3.0.
+**Sonraki:** 3.0 RC ~10 Aralık, 3.0 18 Aralık.
 
-**Kurulum:** `JellyPlus.ipa`'yı indirip Sideloadly ile eskisinin üzerine kur. Girişlerin ve indirdiklerin silinmez.
+**Kurulum:** SideStore'da Poyraz Player'ın yanındaki "Update"e bas (ya da `JellyPlus.ipa`'yı indirip eskisinin üzerine kur). Girişlerin ve indirdiklerin silinmez.
+
+**Fragmanlar için:** Jellyfin → Eklentiler'de Poyraz Tema'yı 1.3'e güncelle, sunucuyu yeniden başlat, eklenti ayarlarında "Fragmanları indir"i aç ve Zamanlanmış Görevler → "Eksik fragmanları indir"i çalıştır.
+
+**Web istemcisi:** Depodaki `web/jelly-plus.html`'i sunucudaki eskisinin üzerine kopyala.

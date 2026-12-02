@@ -20,6 +20,8 @@ class Discover {
   Api get api => Api.I;
 
   List<J>? _top;
+  List<J>? _lib;
+  DateTime _libAt = DateTime(2000);
   DateTime _topAt = DateTime(2000);
 
   /// Son durum (ana sayfada açıklama göstermek için): '', seerr, err, none
@@ -43,8 +45,7 @@ class Discover {
       topNote = 'err';
       return const [];
     }
-    final lib = await api.items('/Users/$u/Items?IncludeItemTypes=Movie,Series&Recursive=true'
-        '&Fields=ProviderIds,OriginalTitle,$kFields&EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1');
+    final lib = await _library();
     final byTmdb = <String, J>{};
     final byName = <String, J>{};
     for (final x in lib) {
@@ -67,9 +68,129 @@ class Discover {
       if (out.length == 10) break;
     }
     if (out.isEmpty) topNote = 'none';
+    if (out.isNotEmpty) {
+      // ayrıntı ve görseller sadece bu 10 yapım için
+      final full = await api.items('/Users/$u/Items?Ids=${out.map((j) => j['Id']).join(',')}&Fields=$kFields');
+      final byId = {for (final j in full) '${j['Id']}': j};
+      for (var i = 0; i < out.length; i++) {
+        out[i] = byId['${out[i]['Id']}'] ?? out[i];
+      }
+    }
     _top = out;
     _topAt = DateTime.now();
     return out;
+  }
+
+  /// Sunucudaki tüm film ve diziler, sadece kimliklerle (hafif; 6 saat saklanır)
+  Future<List<J>> _library() async {
+    if (_lib == null || DateTime.now().difference(_libAt).inHours >= 6) {
+      _lib = await api.items('/Users/${api.uid}/Items?IncludeItemTypes=Movie,Series&Recursive=true'
+          '&Fields=ProviderIds,OriginalTitle&EnableImages=false&EnableUserData=false');
+      _libAt = DateTime.now();
+    }
+    return _lib!;
+  }
+
+  static Set<String> _genres(J j) => ((j['Genres'] as List?) ?? const []).map((g) => '$g'.toLowerCase().trim()).toSet();
+  static bool _anim(Set<String> g) => g.any((x) => x.startsWith('anim'));
+
+  /// Neredeyse her yapımda olan, tek başına benzerlik sayılmayan türler
+  static const _generic = {
+    'drama', 'dram', 'action', 'aksiyon', 'adventure', 'macera', 'action & adventure', 'aksiyon & macera',
+    'aksiyon ve macera', 'action/adventure', 'thriller', 'gerilim',
+  };
+  static Set<String> _specific(Set<String> g) => g.where((x) => !_generic.contains(x)).toSet();
+
+  /// Benzerleri: TMDB önerileri (Seerr) + Jellyfin'in benzerleri, tek puanla sıralı.
+  /// Şart: en az bir ortak tür; animasyon ile canlı çekim karışmaz.
+  /// [missing]: sunucunda olmayan, Seerr'den istenebilecek benzerler.
+  Future<({List<J> have, List<J> missing})> similar(J x, List<J> jf) async {
+    final u = api.uid, me = '${x['Id']}';
+    final kind = x['Type'] == 'Series' ? 'tv' : 'movie';
+    final g0 = _genres(x);
+    final items = <String, J>{};
+    final score = <String, double>{};
+    final tmdbBacked = <String>{}; // TMDB'nin de önerdiği yapımlar
+    for (var i = 0; i < jf.length; i++) {
+      final id = '${jf[i]['Id']}';
+      if (id == me) continue;
+      items[id] = jf[i];
+      score[id] = (score[id] ?? 0) + 2 * (jf.length - i) / jf.length;
+    }
+    final missing = <J>[];
+    final tm = (x['ProviderIds'] as Map?)?['Tmdb'];
+    if (Seerr.I.on && tm != null && '$tm'.isNotEmpty) {
+      try {
+        final f = await Future.wait<dynamic>([
+          Seerr.I.recommendations(kind, '$tm'),
+          Seerr.I.details(kind, '$tm').then<J?>((d) => d).catchError((_) => null),
+          _library(),
+        ]);
+        final recs = f[0] as List<J>;
+        final det = f[1] as J?;
+        final lib = f[2] as List<J>;
+        final tg = (((det?['genres']) as List?) ?? const []).map((g) => (g as Map)['id']).toSet();
+        final byTmdb = <String, J>{};
+        for (final j in lib) {
+          final t = (j['ProviderIds'] as Map?)?['Tmdb'];
+          if (t != null && '$t'.isNotEmpty) byTmdb['${j['Type'] == 'Series' ? 'tv' : 'movie'}$t'] = j;
+        }
+        final need = <String>[];
+        for (var i = 0; i < recs.length; i++) {
+          final r = recs[i];
+          final rg = ((r['genreIds'] as List?) ?? const []).toSet();
+          if (tg.isNotEmpty && rg.isNotEmpty) {
+            if (rg.intersection(tg).isEmpty) continue; // ortak tür yok
+            if (tg.contains(16) != rg.contains(16)) continue; // animasyon ↔ canlı çekim
+          }
+          final s = 4 + 3 * (recs.length - i) / recs.length + (r['src'] == 'recommendations' ? 1 : 0);
+          final j = byTmdb['$kind${r['id']}'];
+          if (j != null) {
+            final id = '${j['Id']}';
+            if (id == me) continue;
+            score[id] = (score[id] ?? 0) + s;
+            tmdbBacked.add(id);
+            if (!items.containsKey(id)) need.add(id);
+          } else if (missing.length < 20 && (r['mediaInfo']?['status'] as num? ?? 0) < 5) {
+            missing.add(r);
+          }
+        }
+        if (need.isNotEmpty) {
+          final full = await api.items('/Users/$u/Items?Ids=${need.take(40).join(',')}&Fields=$kFields');
+          for (final j in full) {
+            items['${j['Id']}'] = j;
+          }
+        }
+      } catch (_) {}
+    }
+    final out = <J>[];
+    final sp0 = _specific(g0);
+    for (final e in items.entries) {
+      final g = _genres(e.value);
+      var s = score[e.key] ?? 0;
+      final backed = tmdbBacked.contains(e.key);
+      if (g0.isNotEmpty && g.isNotEmpty) {
+        final shared = g.intersection(g0).length;
+        if (shared == 0) continue; // savaş filmine romantik komedi önerme
+        if (_anim(g0) != _anim(g)) continue;
+        if (!backed) {
+          // Sadece Jellyfin önerdiyse sıkı ol: aynı tür (film/dizi) ve "Dram, Aksiyon" gibi
+          // genel türler dışında en az bir ortak tür şart (Reacher → Band of Brothers olmasın)
+          if (e.value['Type'] != x['Type']) continue;
+          final sp = _specific(g);
+          if (sp0.isNotEmpty && sp.intersection(sp0).isEmpty) continue;
+          if (sp0.isEmpty && shared < 2) continue;
+        }
+        s += _specific(g).intersection(sp0).length * 2 + shared;
+      } else if (!backed) {
+        continue; // türü bilinmeyen ve TMDB'nin de önermediği yapım
+      }
+      s += ((e.value['CommunityRating'] as num?) ?? 6) / 20;
+      score[e.key] = s;
+      out.add(e.value);
+    }
+    out.sort((a, b) => (score['${b['Id']}'] ?? 0).compareTo(score['${a['Id']}'] ?? 0));
+    return (have: out.take(24).toList(), missing: missing);
   }
 
   static String _norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9çğıöşü]'), '');

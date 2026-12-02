@@ -72,7 +72,7 @@ class ThemeMusic {
   }
 
   /// [ifOwner] verilirse sadece o sayfanın müziğiyse durdurur.
-  Future<void> stop({bool hard = false, String? ifOwner}) async {
+  Future<void> stop({bool hard = false, String? ifOwner, int fadeMs = 700}) async {
     if (ifOwner != null && owner != ifOwner) return;
     final c = _c;
     owner = null;
@@ -87,7 +87,7 @@ class ThemeMusic {
     final from = c.value.volume;
     final t0 = DateTime.now();
     Timer.periodic(const Duration(milliseconds: 50), (t) {
-      final k = (DateTime.now().difference(t0).inMilliseconds / 700).clamp(0.0, 1.0);
+      final k = (DateTime.now().difference(t0).inMilliseconds / fadeMs).clamp(0.0, 1.0);
       c.setVolume(from * (1 - k));
       if (k >= 1) {
         t.cancel();
