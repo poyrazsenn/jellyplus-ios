@@ -13,7 +13,7 @@ Hiçbir yere para ödemiyorsun. Tek bedeli, uygulamayı **7 günde bir yeniden i
 
 1. <https://github.com> adresinde ücretsiz hesap aç, giriş yap.
 2. Sağ üstteki **+** → **New repository** seç.
-   - **Repository name:** `jellyplus-ios`
+   - **Repository name:** `poyrazplayer`
    - **Private** seç. Kodunda sunucu adresin var, herkese açık olmasın.
    - **Create repository**'ye bas.
 3. Açılan sayfada **uploading an existing file** bağlantısına tıkla.

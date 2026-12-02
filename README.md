@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/poyrazsenn/jellyplus-ios/releases"><img src="https://img.shields.io/github/v/release/poyrazsenn/jellyplus-ios?include_prereleases&label=son%20s%C3%BCr%C3%BCm&color=FFC98F&labelColor=1C1C21" alt="Son sürüm"></a>
+  <a href="https://github.com/poyrazsenn/poyrazplayer/releases"><img src="https://img.shields.io/github/v/release/poyrazsenn/poyrazplayer?include_prereleases&label=son%20s%C3%BCr%C3%BCm&color=FFC98F&labelColor=1C1C21" alt="Son sürüm"></a>
   <img src="https://img.shields.io/badge/iOS-14%2B-F5F5F7?labelColor=1C1C21" alt="iOS 14+">
   <img src="https://img.shields.io/badge/iPhone%20%C2%B7%20iPad-destekli-F5F5F7?labelColor=1C1C21" alt="iPhone ve iPad">
   <img src="https://img.shields.io/badge/Flutter-3-54C5F8?labelColor=1C1C21" alt="Flutter">
@@ -71,12 +71,12 @@ Poyraz Player App Store'da yok; IPA dosyası olarak yan yüklenir (sideload). Ü
 1. [SideStore](https://sidestore.io)'u kur ([iloader](https://github.com/nab138/iloader) ile, bilgisayar sadece ilk seferde lazım).
 2. SideStore → **Sources** → **+** → şu adresi ekle:
    ```
-   https://raw.githubusercontent.com/poyrazsenn/jellyplus-ios/sidestore/sidestore.json
+   https://raw.githubusercontent.com/poyrazsenn/poyrazplayer/sidestore/sidestore.json
    ```
 3. Poyraz Player'ı kur. Yeni sürümler **My Apps**'te "Update" olarak görünür; SideStore 7 günlük süreyi de kendisi yeniler.
 
 ### Yol 2 · Sideloadly
-1. [Sürümler](https://github.com/poyrazsenn/jellyplus-ios/releases) sayfasından en yeni `JellyPlus.ipa`'yı indir.
+1. [Sürümler](https://github.com/poyrazsenn/poyrazplayer/releases) sayfasından en yeni `JellyPlus.ipa`'yı indir.
 2. [Sideloadly](https://sideloadly.io) ile iPhone ya da iPad'ine kur.
 3. Ayrıntılı adımlar: [KURULUM.md](KURULUM.md)
 
@@ -90,7 +90,7 @@ Poyraz Player App Store'da yok; IPA dosyası olarak yan yüklenir (sideload). Ü
 | Sürüm | Durum |
 |---|---|
 | **2.1.1** | Kararlı sürüm |
-| **3.0 beta** | Yeni tasarım (Cam), yeni oynatıcı, iPad düzeni, keşif. Betalar [Sürümler](https://github.com/poyrazsenn/jellyplus-ios/releases)'de |
+| **3.0 beta** | Yeni tasarım (Cam), yeni oynatıcı, iPad düzeni, keşif. Betalar [Sürümler](https://github.com/poyrazsenn/poyrazplayer/releases)'de |
 | **3.0** | 18 Aralık 2026 |
 
 Sıradakiler: Keşfet sekmesi (Seerr'den trendler, popüler ve yakında çıkacaklar), uzun basınca önizleme menüsü, ortak ayarlar.
