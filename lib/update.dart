@@ -59,7 +59,7 @@ Future<void> showWhatsNew(BuildContext context, {bool force = false}) async {
   await showSmallWhatsNew(context);
 }
 
-const kRepo = 'poyrazsenn/jellyplus-ios';
+const kRepo = 'poyrazsenn/poyrazplayer';
 
 /// "v3.0.0-beta.16" → "3.0 beta 16"
 String prettyVersion(String v) {
