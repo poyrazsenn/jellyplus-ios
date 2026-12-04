@@ -101,6 +101,18 @@ class Discover {
   };
   static Set<String> _specific(Set<String> g) => g.where((x) => !_generic.contains(x)).toSet();
 
+  /// İki tür kümesinin örtüşmesi (0–1): ortak / toplam
+  static double _jac(Set a, Set b) => a.isEmpty || b.isEmpty ? 0 : a.intersection(b).length / a.union(b).length;
+
+  /// Romantik yapım, romantik olmayan aksiyon/savaş/korku yapımına önerilmez
+  static bool _romanceClash(Set<String> src, Set<String> cand) {
+    bool rom(Set<String> g) => g.any((x) => x.startsWith('roman'));
+    bool hard(Set<String> g) => g.any((x) => x.startsWith('action') || x.startsWith('aksiyon') || x.startsWith('war') || x.startsWith('savaş') || x.startsWith('horror') || x.startsWith('korku') || x.contains('science') || x.contains('bilim'));
+    return rom(cand) && !rom(src) && hard(src);
+  }
+
+  static bool _romanceClashIds(Set src, Set cand) => cand.contains(10749) && !src.contains(10749) && src.any((g) => const {28, 10752, 10759, 27, 878, 10765}.contains(g));
+
   /// Benzerleri: TMDB önerileri (Seerr) + Jellyfin'in benzerleri, tek puanla sıralı.
   /// Şart: en az bir ortak tür; animasyon ile canlı çekim karışmaz.
   /// [missing]: sunucunda olmayan, Seerr'den istenebilecek benzerler.
@@ -142,6 +154,7 @@ class Discover {
           if (tg.isNotEmpty && rg.isNotEmpty) {
             if (rg.intersection(tg).isEmpty) continue; // ortak tür yok
             if (tg.contains(16) != rg.contains(16)) continue; // animasyon ↔ canlı çekim
+            if (_jac(tg, rg) < .25 || _romanceClashIds(tg, rg)) continue; // türleri çok farklı
           }
           final s = 4 + 3 * (recs.length - i) / recs.length + (r['src'] == 'recommendations' ? 1 : 0);
           final j = byTmdb['$kind${r['id']}'];
@@ -173,10 +186,12 @@ class Discover {
         final shared = g.intersection(g0).length;
         if (shared == 0) continue; // savaş filmine romantik komedi önerme
         if (_anim(g0) != _anim(g)) continue;
+        if (_romanceClash(g0, g)) continue; // Avengers → Eternal Sunshine olmasın
         if (!backed) {
           // Sadece Jellyfin önerdiyse sıkı ol: aynı tür (film/dizi) ve "Dram, Aksiyon" gibi
           // genel türler dışında en az bir ortak tür şart (Reacher → Band of Brothers olmasın)
           if (e.value['Type'] != x['Type']) continue;
+          if (_jac(g0, g) < .5) continue; // türlerinin en az yarısı ortak olmalı
           final sp = _specific(g);
           if (sp0.isNotEmpty && sp.intersection(sp0).isEmpty) continue;
           if (sp0.isEmpty && shared < 2) continue;

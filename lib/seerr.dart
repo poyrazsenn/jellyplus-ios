@@ -145,7 +145,9 @@ class Seerr {
     }
 
     // daha çok sayfa: sunucunda olanlarla eşleşme şansı artsın
-    final r = await Future.wait([one('recommendations'), one('recommendations', 2), one('similar')]);
+    // Sadece "öneriler" (izleyici davranışından): TMDB'nin "benzer" listesi tür ve anahtar kelimeyle
+    // eşleştirdiği için Avengers'a Eternal Sunshine gibi saçma sonuçlar veriyordu
+    final r = await Future.wait([one('recommendations'), one('recommendations', 2), one('recommendations', 3)]);
     final seen = <String>{};
     return [...r[0], ...r[1], ...r[2]].where((e) => seen.add('${e['id']}')).toList();
   }
