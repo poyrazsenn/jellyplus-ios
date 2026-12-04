@@ -1,5 +1,10 @@
-## Poyraz Player 3.0 — beta 23
+## Poyraz Player 3.0 — beta 24
 **Yenilikler**
+
+- **Benzerleri düzeltmesi:** TMDB'nin sadece tür ve anahtar kelimeye bakan "benzer" listesi kaldırıldı; artık yalnızca izleyici davranışına dayanan öneriler kullanılıyor. Türleri çok farklı yapımlar eleniyor ve romantik olmayan aksiyon, savaş, korku ya da bilim kurgu yapımına romantik film önerilmiyor. Avengers'a Eternal Sunshine çıkmıyor.
+- **Yeni depo adresi:** Güncelleme kontrolü artık GitHub'daki yeni depoya (poyrazplayer) bakıyor.
+
+**Beta 23'te gelenler**
 
 - **Fragmandan önce tema müziği:** Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.
 - **Yumuşak fragman geçişi:** Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.

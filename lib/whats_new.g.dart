@@ -3,7 +3,6 @@
 
 /// [simge anahtarı, başlık, açıklama]
 const kWhatsNew = <List<String>>[
-  ['trailer', 'Fragmandan önce tema müziği', 'Detay sayfasında tema müziği artık 20 saniye çalıyor, fragman ondan sonra başlıyor. Fragman arkada önceden hazırlandığı için beklemiyorsun.'],
-  ['trailer', 'Yumuşak fragman geçişi', 'Fragman birden açılmıyor; görselin üstüne yavaşça beliriyor ve hafif yakından yerine oturuyor. Müzik 2 saniyede kısılırken fragmanın sesi aynı sürede yükseliyor.'],
-  ['similar', 'Daha isabetli Benzerleri', 'Sadece Jellyfin\'in önerdiği yapımlarda aynı tür (film/dizi) ve "Dram, Aksiyon" gibi genel türler dışında ortak bir tür şart; Reacher\'a Band of Brothers önerilmiyor. TMDB\'den daha çok öneri alınıyor.'],
+  ['similar', 'Benzerleri düzeltmesi', 'TMDB\'nin sadece tür ve anahtar kelimeye bakan "benzer" listesi kaldırıldı; artık yalnızca izleyici davranışına dayanan öneriler kullanılıyor. Türleri çok farklı yapımlar eleniyor ve romantik olmayan aksiyon, savaş, korku ya da bilim kurgu yapımına romantik film önerilmiyor. Avengers\'a Eternal Sunshine çıkmıyor.'],
+  ['update', 'Yeni depo adresi', 'Güncelleme kontrolü artık GitHub\'daki yeni depoya (poyrazplayer) bakıyor.'],
 ];
