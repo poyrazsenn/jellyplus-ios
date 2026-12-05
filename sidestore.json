@@ -19,13 +19,13 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "3.0.0-beta.24",
-          "buildVersion": "53",
-          "marketingVersion": "3.0 beta 24",
-          "date": "2026-12-04T17:33:29Z",
-          "localizedDescription": "• Benzerleri düzeltmesi: TMDB'nin sadece tür ve anahtar kelimeye bakan \"benzer\" listesi kaldırıldı; artık yalnızca izleyici davranışına dayanan öneriler kullanılıyor. Türleri çok farklı yapımlar eleniyor ve romantik olmayan aksiyon, savaş, korku ya da bilim kurgu yapımına romantik film önerilmiyor. Avengers'a Eternal Sunshine çıkmıyor.\n• Yeni depo adresi: Güncelleme kontrolü artık GitHub'daki yeni depoya (poyrazplayer) bakıyor.",
-          "downloadURL": "https://github.com/poyrazsenn/poyrazplayer/releases/download/v3.0.0-beta.24/JellyPlus.ipa",
-          "size": 16449049,
+          "version": "3.0.0-beta.25",
+          "buildVersion": "54",
+          "marketingVersion": "3.0 beta 25",
+          "date": "2026-12-05T20:27:10Z",
+          "localizedDescription": "• Gizli parlaklık hareketi kaldırıldı: Oynatıcıda ekranı yukarı-aşağı kaydırınca istemeden açılan parlaklık çubuğu artık yok. Parlaklığı üstteki Görüntü panelinden ayarlıyorsun.",
+          "downloadURL": "https://github.com/poyrazsenn/poyrazplayer/releases/download/v3.0.0-beta.25/JellyPlus.ipa",
+          "size": 16745621,
           "minOSVersion": "14.0"
         }
       ],
