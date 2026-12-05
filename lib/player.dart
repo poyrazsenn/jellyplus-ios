@@ -1080,25 +1080,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
           }
           ui ? setState(() => ui = false) : _showUI();
         },
-        // solda yukarı/aşağı kaydır: ekran parlaklığı
-        onVerticalDragStart: (d) async {
-          if (d.localPosition.dx > MediaQuery.sizeOf(context).width / 2) return;
-          dragBright = true;
-          await _ensureBright();
-          if (mounted) setState(() => hud = true);
-        },
-        onVerticalDragUpdate: (d) {
-          if (!dragBright || bright == null) return;
-          _setBright(bright! - d.delta.dy / (MediaQuery.sizeOf(context).height * .7));
-          setState(() {});
-        },
-        onVerticalDragEnd: (_) {
-          dragBright = false;
-          hudT?.cancel();
-          hudT = Timer(const Duration(milliseconds: 900), () {
-            if (mounted) setState(() => hud = false);
-          });
-        },
         onDoubleTapDown: (d) => tapAt = d.localPosition,
         onDoubleTap: () => _seekBy(tapAt.dx < MediaQuery.sizeOf(context).width / 2 ? -10 : 10),
         child: Stack(children: [
@@ -1224,42 +1205,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         child: epsOpen ? KeyedSubtree(key: const ValueKey('eps'), child: _epsStrip()) : const SizedBox(width: double.infinity),
                       ),
                     ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // parlaklık göstergesi (solda kaydırınca)
-          Positioned(
-            left: 40,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: hud ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: Glass(
-              blur: 0,
-                    radius: 26,
-                    child: SizedBox(
-                      width: 52,
-                      height: 190,
-                      child: Stack(children: [
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor: (bright ?? .5).clamp(0.0, 1.0),
-                            widthFactor: 1,
-                            child: Container(color: const Color(0xE6F5F5F7)),
-                          ),
-                        ),
-                        const Align(
-                          alignment: Alignment(0, .82),
-                          child: Icon(Icons.wb_sunny_rounded, size: 22, color: Color(0xFF6B6B73)),
-                        ),
-                      ]),
-                    ),
                   ),
                 ),
               ),
